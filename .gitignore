@@ -1,0 +1,4 @@
+# Exported meshes and slicer projects are generated from the .scad files
+*.stl
+*.3mf
+*.gcode

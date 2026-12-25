@@ -1,0 +1,115 @@
+# Gravi-Storage
+
+3D-printable storage for GraviTrax marble runs, written in OpenSCAD. There are two designs, one per toy size:
+
+| Design | For | File |
+|---|---|---|
+| **MICRO** | GraviTrax MICRO | [`micro/micro_workshop.scad`](micro/micro_workshop.scad) |
+| **Full-size** | Regular GraviTrax | [`fullsize/fullsize_workshop.scad`](fullsize/fullsize_workshop.scad) |
+
+Each file is self-contained and is adjusted through OpenSCAD's Customizer. The two kits have different footprints, so they don't stack on each other.
+
+![MICRO kit: rectangular and hexagonal trays](images/micro_kit.png)
+
+![Full-size kit in standard and large sizes](images/fullsize_kit.png)
+
+## Test status
+
+| Part | Status |
+|---|---|
+| MICRO baseplate fit | Test printed, fits well |
+| MICRO track lanes and latch | The first test print was loose. Both have been tightened but not reprinted yet |
+| Everything else in the MICRO file | Checked in CAD only |
+| Everything in the full-size file | Checked in CAD only. Several part sizes are estimates |
+
+Print the small test pieces listed below before committing to a full kit.
+
+## Making the parts
+
+You need [OpenSCAD](https://openscad.org/) 2021.01 or newer and M3 × 25 mm screws.
+
+1. Open a `.scad` file and show the Customizer (in 2021.01, untick **Window > Hide Customizer**).
+2. Choose your settings, then press F5 to preview. The console lists sizes and, for the kits and cases, how many screws you need.
+3. Pick one part under **Output > model**, press F6 to render it, then use **File > Export > Export as STL**.
+4. Repeat for each part. Keep the other settings the same, or the parts may not fit together.
+
+## MICRO
+
+### One-kit stack
+
+Trays that stack in any order and latch together to hold whole sets. The default settings are sized for the 63-piece and 128-piece sets together, with four baseplates.
+
+| | Hexagonal | Rectangular |
+|---|---|---|
+| `kit_shape` | `hex` (default) | `rect` |
+| Track tiles per tray | 62 | 90 |
+| Blocks per tray | 24 | 31 |
+| Tracks trays for both sets | 3 | 2 (set `kit_lane_trays` to 2) |
+| Closed size | 171 × 164 × 174 mm | 169 × 164 × 152 mm |
+| Latches / screws | 12 / 24 | 10 / 20 |
+
+Both shapes fit a 180 mm bed. Use one shape for the whole stack.
+
+Print one each of `kit_base`, `kit_blocks`, `kit_parts` and `kit_lid`, plus `kit_lanes` and `kit_latch` in the numbers above. `kit_lid_top` gives the lid either a recess that holds a baseplate for building, or a plain flat top.
+
+![Latch and joint detail](images/micro_latches.png)
+
+**Test pieces:**
+
+- `kit_test`: print two, plus one `kit_latch`, and add two screws. This checks the lanes, the stacking joint and the latch.
+- `kit_plate_test`: checks the baseplate outline.
+
+### Rugged case, Gridfinity and open bins
+
+The same file also makes a hinged rugged case (`case_*`), Gridfinity bins (`gridfinity`) and open bins (`bin`). Set `layout` to tiles, baseplates or loose pieces. The case has its holders built in, unless you turn on `include_insert` for a removable one.
+
+![Rugged case and Gridfinity bins](images/micro_case_and_gridfinity.png)
+
+## Full-size
+
+### Stacking kit
+
+Set `printer` to match your bed, and use one size for the whole stack.
+
+| `printer` | Bed | Tray footprint | Rails (long / medium / short) | Track tiles | Large height tiles | Action tiles |
+|---|---|---|---|---|---|---|
+| `standard` (default) | 256 mm | 248 × 209 mm | 4 / 8 / 17 | 51 | 90 | 9 |
+| `large` | 300 mm | 280 × 273 mm | 7 / 14 / 25 | 80 | 130 | 14 |
+| `compact` | 220 mm | 200 × 209 mm | 3 / 6 / 12 | 42 | 72 | 8 |
+
+Capacities are per tray. The trays come close to the edge of the bed, so avoid wide brims.
+
+Enter what you own in `starter_sets`, `trax_sets` and the `extra_*` counts. The console then lists how many trays, lids, latches, baseplate docks and screws to make. For two Starter Sets, that is:
+
+- **Standard:** 7 trays, 28 latches and 56 screws. One stack is 359 mm tall, so consider `stacks = 2`.
+- **Large:** 4 trays, 16 latches and 32 screws, 208 mm tall.
+
+Baseplates and clear levels go in a separate upright dock, `dock_left` plus `dock_right`. The large printer can make it in one piece with `dock_whole`.
+
+### Standalone cases
+
+Each tray type can also be a hinged case with a carry handle. Set `case_for` to the contents, then print `case_body`, `case_lid`, two `case_latch` and `case_handle`. Each case takes eight screws. The handle's strength hasn't been tested, so support a loaded case from underneath.
+
+![Standalone full-size cases](images/fullsize_cases.png)
+
+**Test pieces:**
+
+- `fit_test`: checks a track tile, a height tile and rails.
+- `joint_test`: print two, plus one `latch`, and add two screws.
+
+## Adjusting the fit
+
+| If this is wrong | Change | Direction |
+|---|---|---|
+| Kit latch too loose | `latch_fit` (both files) | Lower is firmer |
+| MICRO tiles rattle in the lanes | `kit_gap`, and `lane_slack` for end play | Lower is tighter |
+| Full-size parts too loose or tight | `gap`, and `row_slack` for end play | Lower is tighter |
+| Parts in the MICRO case or bins too loose or tight | `part_gap` | Lower is tighter |
+
+Before printing full-size trays, measure your own pieces and update the settings marked "Estimate" in the file: `stone_across`, `tile_pitch`, `rail_width`, `rail_height`, `plate_thickness`, `level_thickness` and `socket_across`. Also check `action_height` against your tallest action tile.
+
+## Credits and license
+
+The rugged case shell, hinges and latches embedded in both files come from `RuggedBoxV1.scad`, which appears to be [Super Customizable Rugged Box in OpenSCAD](https://www.printables.com/model/1073708-super-customizable-rugged-box-in-openscad) by Iceman. It is listed under Creative Commons Attribution-NonCommercial-ShareAlike on Printables and Attribution-NonCommercial on [MakerWorld](https://makerworld.com/en/models/788747-super-customizable-rugged-box-in-openscad). Keep the credit and don't use these files commercially.
+
+This is an unofficial fan project. GraviTrax is a trademark of Ravensburger, which isn't involved in it.

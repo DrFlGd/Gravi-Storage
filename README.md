@@ -52,6 +52,8 @@ Both shapes fit a 180 mm bed. Use one shape for the whole stack.
 
 Print one each of `kit_base`, `kit_blocks`, `kit_parts` and `kit_lid`, plus `kit_lanes` and `kit_latch` in the numbers above. `kit_lid_top` gives the lid either a recess that holds a baseplate for building, or a plain flat top.
 
+![Closed hexagonal and rectangular kits with the flat lid](images/micro_flat_lid.png)
+
 ![Latch and joint detail](images/micro_latches.png)
 
 **Test pieces:**

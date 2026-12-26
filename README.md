@@ -130,6 +130,6 @@ Before printing full-size trays, measure your own pieces and update the settings
 
 ## Credits and license
 
-The rugged case shell, hinges and latches embedded in both files come from `RuggedBoxV1.scad`, which appears to be [Super Customizable Rugged Box in OpenSCAD](https://www.printables.com/model/1073708-super-customizable-rugged-box-in-openscad) by Iceman. It is listed under Creative Commons Attribution-NonCommercial-ShareAlike on Printables and Attribution-NonCommercial on [MakerWorld](https://makerworld.com/en/models/788747-super-customizable-rugged-box-in-openscad). Keep the credit and don't use these files commercially.
+The rugged case shell, hinges and latches embedded in both files come from `RuggedBoxV1.scad`. They have been modified: the workshop files set the sizes, and options that no part here uses (feet, dividers, box inserts and the print layout) have been removed. The original appears to be [Super Customizable Rugged Box in OpenSCAD](https://www.printables.com/model/1073708-super-customizable-rugged-box-in-openscad) by Iceman. It is listed under Creative Commons Attribution-NonCommercial-ShareAlike on Printables and Attribution-NonCommercial on [MakerWorld](https://makerworld.com/en/models/788747-super-customizable-rugged-box-in-openscad). Keep the credit and don't use these files commercially.
 
 This is an unofficial fan project. GraviTrax is a trademark of Ravensburger, which isn't involved in it.

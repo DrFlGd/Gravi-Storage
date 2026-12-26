@@ -19,7 +19,7 @@ Each file is self-contained and is adjusted through OpenSCAD's Customizer. The t
 |---|---|
 | MICRO baseplate fit | Test printed, fits well |
 | MICRO track lanes and latch | The first test print was loose. Both have been tightened but not reprinted yet |
-| Everything else in the MICRO file | Checked in CAD only |
+| Everything else in the MICRO file, including the bins and rugged case | Checked in CAD only |
 | Everything in the full-size file | Checked in CAD only. Several part sizes are estimates |
 
 Print the small test pieces listed below before committing to a full kit.
@@ -42,7 +42,7 @@ Trays that stack in any order and latch together to hold whole sets. The default
 | | Hexagonal | Rectangular |
 |---|---|---|
 | `kit_shape` | `hex` (default) | `rect` |
-| Track tiles per tray | 62 | 90 |
+| Track tiles per tray | 62 | 96 |
 | Blocks per tray | 24 | 31 |
 | Tracks trays for both sets | 3 | 2 (set `kit_lane_trays` to 2) |
 | Closed size | 171 × 164 × 174 mm | 169 × 164 × 152 mm |
@@ -60,12 +60,49 @@ Print one each of `kit_base`, `kit_blocks`, `kit_parts` and `kit_lid`, plus `kit
 
 - `kit_test`: print two, plus one `kit_latch`, and add two screws. This checks the lanes, the stacking joint and the latch.
 - `kit_plate_test`: checks the baseplate outline.
+- `tile_gauge`: a quick check of one tile.
 
-### Rugged case, Gridfinity and open bins
+### Gridfinity bins
 
-The same file also makes a hinged rugged case (`case_*`), Gridfinity bins (`gridfinity`) and open bins (`bin`). Set `layout` to tiles, baseplates or loose pieces. The case has its holders built in, unless you turn on `include_insert` for a removable one.
+Set `model` to `gridfinity`, then choose a `layout`. The bins use the same interiors and fit settings as the kit trays.
 
-![Rugged case and Gridfinity bins](images/micro_case_and_gridfinity.png)
+| `layout` | Smallest bin (`grid_x` × `grid_y` × height units) | Holds |
+|---|---|---|
+| `tiles` | 2 × 2 × 4 | 21 track tiles |
+| `plates` | 4 × 4 × 6 | Four baseplates, with four corner wells |
+| `blocks` | 3 × 3 × 5 | 30 tall blocks, or 20 with cells left empty for fingers |
+| `parts` | 3 × 3 × 6 | Small 7-hex plates, marbles, small parts and an open well |
+| `loose` | 2 × 2 × 5 | Two plain compartments |
+
+`grid_x` and `grid_y` are 0 by default, which picks a size automatically. Set them for a bigger bin and it fills with as many lanes or cells as fit. A tile bin holds 55 at 3 × 3, 80 at 4 × 3 and 96 at 4 × 4. A blocks bin can also be as small as 2 × 2, with 9 cells.
+
+For the 63-piece and 128-piece sets together, print one `plates`, two 4 × 3 `tiles`, one `blocks` and one `parts`. That estimate uses part counts read from the box photos.
+
+![Gridfinity bins with example contents](images/micro_gridfinity.png)
+
+### Rugged case
+
+A hinged carry case for one type of piece. Choose a `layout`, then print `case_body`, `case_lid`, the number of `case_latch` shown in the console and, on wider cases, `case_handle`. The interiors and fit settings are the same as in the Gridfinity bins.
+
+| `layout` | Holds by default | Set the size with | Outside, closed | Handle | Screws |
+|---|---|---|---|---|---|
+| `tiles` | 21 track tiles | `lanes`, `tiles_per_lane` | 81 × 96 × 32 mm | No | 6 |
+| `plates` | Four baseplates, with four corner wells | `plates` | 152 × 179 × 36 mm | Yes | 8 |
+| `blocks` | 30 tall blocks, or 20 with cells left empty for fingers | `block_columns`, `block_rows` | 152 × 126 × 32 mm | Yes | 8 |
+| `parts` | Small 7-hex plates, marbles, small parts and an open well | `parts_depth` | 115 × 129 × 42 mm | No | 6 |
+| `loose` | Two plain compartments | `pocket_*`, `pockets` | 75 × 92 × 32 mm | No | 6 |
+
+- **Handle:** it needs a case at least 133 mm wide inside, and is left out of narrower ones. A tiles case gets one from `tiles_per_lane = 14`. The opening is about 38 mm wide, enough for two or three fingers. Its strength hasn't been tested, so support a loaded case from underneath.
+- **Lid:** it closes just above tiles, plates and blocks so they stay in place when the case is carried.
+- **Options:** `include_insert` makes the holder a separate lift-out piece, turning off `built_in_holders` gives an empty shell, and `use_gasket` adds a groove for a TPU `case_seal`.
+
+![Rugged case in each layout](images/micro_case.png)
+
+### Open bins
+
+Set `model` to `bin` for a plain tray without Gridfinity feet. It takes the same layouts and size settings as the rugged case. Tiles and blocks stand above the walls so they are easy to grip.
+
+![Open bins in each layout](images/micro_open_bins.png)
 
 ## Full-size
 
@@ -104,14 +141,14 @@ Each tray type can also be a hinged case with a carry handle. Set `case_for` to 
 | If this is wrong | Change | Direction |
 |---|---|---|
 | Kit latch too loose | `latch_fit` (both files) | Lower is firmer |
-| MICRO tiles rattle in the lanes | `kit_gap`, and `lane_slack` for end play | Lower is tighter |
+| MICRO tiles rattle in the kit, bins or case | `kit_gap`, and `lane_slack` for end play | Lower is tighter |
 | Full-size parts too loose or tight | `gap`, and `row_slack` for end play | Lower is tighter |
-| Parts in the MICRO case or bins too loose or tight | `part_gap` | Lower is tighter |
+| MICRO tall blocks too loose or tight | `block_gap` | Lower is tighter |
 
 Before printing full-size trays, measure your own pieces and update the settings marked "Estimate" in the file: `stone_across`, `tile_pitch`, `rail_width`, `rail_height`, `plate_thickness`, `level_thickness` and `socket_across`. Also check `action_height` against your tallest action tile.
 
 ## Credits and license
 
-The rugged case shell, hinges and latches embedded in both files come from `RuggedBoxV1.scad`, which appears to be [Super Customizable Rugged Box in OpenSCAD](https://www.printables.com/model/1073708-super-customizable-rugged-box-in-openscad) by Iceman. It is listed under Creative Commons Attribution-NonCommercial-ShareAlike on Printables and Attribution-NonCommercial on [MakerWorld](https://makerworld.com/en/models/788747-super-customizable-rugged-box-in-openscad). Keep the credit and don't use these files commercially.
+The rugged case shell, hinges and latches embedded in both files come from `RuggedBoxV1.scad`. They have been modified: the workshop files set the sizes, and options that no part here uses (feet, dividers, box inserts and the print layout) have been removed. The original appears to be [Super Customizable Rugged Box in OpenSCAD](https://www.printables.com/model/1073708-super-customizable-rugged-box-in-openscad) by Iceman. It is listed under Creative Commons Attribution-NonCommercial-ShareAlike on Printables and Attribution-NonCommercial on [MakerWorld](https://makerworld.com/en/models/788747-super-customizable-rugged-box-in-openscad). Keep the credit and don't use these files commercially.
 
 This is an unofficial fan project. GraviTrax is a trademark of Ravensburger, which isn't involved in it.

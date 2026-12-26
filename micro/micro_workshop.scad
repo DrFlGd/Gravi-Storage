@@ -13,9 +13,9 @@
 // Measure toy envelopes and stack pitch before printing a complete case.
 
 /* [Output] */
-model="kit_view"; // [kit_view:One-kit stack - assembly preview,kit_base:One-kit stack - baseplate module,kit_lanes:One-kit stack - tracks tray,kit_blocks:One-kit stack - blocks tray,kit_parts:One-kit stack - parts and marbles tray,kit_lid:One-kit stack - lid and build table,kit_latch:One-kit stack - latch,kit_test:One-kit stack - joint and lane test slice,kit_plate_test:One-kit stack - baseplate outline test,case_view:Rugged case - assembly preview,case_body:Rugged case - body,case_lid:Rugged case - lid,case_latch:Rugged case - latch,case_handle:Rugged case - handle,case_seal:Rugged case - TPU seal,case_insert:Rugged case - removable insert,gridfinity:Gridfinity bin,bin:Open bin,tile_gauge:Fit gauge - one tile]
+model="kit_view"; // [kit_view:One-kit stack - assembly preview,kit_base:One-kit stack - baseplate module,kit_lanes:One-kit stack - tracks tray,kit_blocks:One-kit stack - blocks tray,kit_parts:One-kit stack - parts and marbles tray,kit_sorted:One-kit stack - small plates tray sorted by shape,kit_lid:One-kit stack - lid and build table,kit_latch:One-kit stack - latch,kit_test:One-kit stack - joint and lane test slice,kit_plate_test:One-kit stack - baseplate outline test,case_view:Rugged case - assembly preview,case_body:Rugged case - body,case_lid:Rugged case - lid,case_latch:Rugged case - latch,case_handle:Rugged case - handle,case_seal:Rugged case - TPU seal,case_insert:Rugged case - removable insert,gridfinity:Gridfinity bin,bin:Open bin,tile_gauge:Fit gauge - one tile]
 // Contents of the Gridfinity bin, open bin or rugged case.
-layout="tiles"; // [tiles:One-unit tiles,plates:Honeycomb baseplates,blocks:Tall blocks standing up,parts:Small plates marbles and parts,loose:Loose pieces]
+layout="tiles"; // [tiles:One-unit tiles,plates:Honeycomb baseplates,blocks:Tall blocks standing up,parts:Small plates marbles and parts,sorted:Small plates sorted by shape,loose:Loose pieces]
 
 /* [Gridfinity bin] */
 // Footprint in 42 mm units. Zero picks the smallest that fits the layout. Larger bins are filled
@@ -32,6 +32,8 @@ kit_lid_top="table"; // [table:Build table,flat:Plain flat]
 kit_lane_trays=3; // [0:8]
 kit_block_trays=1; // [0:4]
 kit_parts_tray=true;
+// Small plates tray with a pocket for 7-hex plates and rows for 3-hex and 2-hex plates.
+kit_sorted_tray=false;
 // Gap between modules in the preview. Zero shows the stack closed and latched.
 kit_explode=45; // [0:5:80]
 // Example pieces in the kit and rugged case previews.
@@ -50,9 +52,11 @@ kit_head=0.2; // [0:0.1:1]
 block_gap=0.4; // [0.1:0.1:0.8]
 // Tallest upright block, including the stud on top.
 block_height=23;
-// Inside depth of the parts tray, and of its marble pocket. Gridfinity rounds it to 7 mm units.
+// Inside depth of the parts and sorted trays, and of the marble pocket. Gridfinity rounds it to 7 mm units.
 parts_depth=36; // [20:1:60]
 marble_depth=14; // [8:1:30]
+// Estimate: length each small plate adds to a stack. Only used for the capacities in the console.
+small_plate_pitch=6; // [3:0.5:12]
 
 /* [Rugged case] */
 // On: the organizer is a separate lift-out print. Off: the holders are part of the case body.
@@ -210,13 +214,27 @@ g_lane=tile_width+2*kit_gap;
 g_cell=tile_height+2*block_gap;                           // block cell, across flats
 g_fx=3*g_p+1.6; g_fy=g_p*(sqrt(3)+2/sqrt(3))+1.6;         // pocket for the 7-hex plates
 g_cp=g_cell+1.2;                                          // block cells, centre to centre
+// Small plates standing on edge in rows. The bent 3-hex plate is an arch on two flat feet, the
+// 2-hex plate rests on two corners. The floor of each row follows that outline.
+s_gap=0.4;
+s_w3=g_p*sqrt(3)+tile_width+2*s_gap; s_h3=tile_height+g_p/2;
+s_w2=g_p+tile_height+2*s_gap;        s_h2=tile_width;
+function s_hexes(n)=n==3?[[-g_p*sqrt(3)/2,tile_height/2],[0,tile_height/2+g_p/2],[g_p*sqrt(3)/2,tile_height/2]]:
+    [[-g_p/2,tile_width/2],[g_p/2,tile_width/2]];
+module s_outline(n,g) offset(delta=g) for(c=s_hexes(n)) translate(c) rotate(n==3?0:30) circle(r=tile_width/2+e,$fn=6);
+// Row for n-hex plates between two X stations, centred on Y, open at the top.
+module s_row(n,x0,x1,z,c=0) translate([x0,0,z]) rotate([90,0,90]) linear_extrude(x1-x0) translate([0,s_gap])
+    for(h=s_hexes(n)) hull() for(up=[0,99]) translate([h[0],h[1]+up]) rotate(n==3?0:30)
+        offset(delta=s_gap+c) circle(r=tile_width/2,$fn=6);
+function s_count(l)=floor(l/small_plate_pitch);
 g_need=mode=="tiles"?[k_run(nt),nr*g_lane]:
        mode=="plates"?[plate_x+1.6,plate_y+1.6+24]:       // 12 mm of finger room front and back
        mode=="blocks"?(g_grid_on?[g_cell,2*g_cell/sqrt(3)]:
            [g_cell+(block_columns-1+(block_rows>1?0.5:0))*g_cp,2*g_cell/sqrt(3)+(block_rows-1)*g_cp*sqrt(3)/2]):
-       mode=="parts"?[g_fx+3.2+40,g_fy+3.2+40]:[pocket_length,pockets*pocket_width+(pockets-1)*wall];
+       mode=="parts"?[g_fx+3.2+40,g_fy+3.2+40]:
+       mode=="sorted"?[g_fx+15.9+1.6+s_w2,g_fy+1.6+s_w3]:[pocket_length,pockets*pocket_width+(pockets-1)*wall];
 g_depth=mode=="tiles"?tile_height+kit_head:mode=="plates"?plate_lift+ph+plate_head:
-        mode=="blocks"?block_height+0.6:mode=="parts"?parts_depth:pocket_depth;
+        mode=="blocks"?block_height+0.6:mode=="parts"||mode=="sorted"?parts_depth:pocket_depth;
 // ---- Rugged case sizes ----
 // The case is sized for one selected layout. Built-in holders fill the shell out to its walls and
 // down to its floor, so they need no extra room. An insert needs clearance at the straight sides and
@@ -245,7 +263,7 @@ gx=grid_x>0?grid_x:g_auto[0]; gy=grid_y>0?grid_y:g_auto[1];
 gw=gx*42-0.5; gl=gy*42-0.5;
 g_iw=g_grid_on?gw-2*g_wall:in_case&&holders?cavity[0]:g_need[0];   // inside
 g_id=g_grid_on?gl-2*g_wall:in_case&&holders?cavity[1]:g_need[1];
-gz=7*max(2,mode=="parts"?round((7+g_depth)/7):ceil((7+g_depth)/7));
+gz=7*max(2,mode=="parts"||mode=="sorted"?round((7+g_depth)/7):ceil((7+g_depth)/7));
 g_n=floor((g_iw-k_run(1)+0.001)/tile_stack_pitch)+1;      // tiles per lane
 g_rows=floor((g_id+0.001)/g_lane);
 g_brows=floor((g_id-2*g_cell/sqrt(3)+0.001)/(g_cp*sqrt(3)/2))+1;
@@ -303,14 +321,33 @@ module g_parts(top,c=0,rim=undef){
     rt=rim==undef?top:rim;
     t=1.6; hw=g_iw/2; hd=g_id/2;
     fx=-hw+g_fx/2+t; fy=hd-g_fy/2-t; y1=fy-g_fy/2-t;      // 7-hex plates at the back left
-    x1=fx+g_fx/2+t; ym=(y1+t+hd)/2; zf=max(0,rt-21);
+    x1=fx+g_fx/2+t; ym=(y1+t+hd)/2;
     difference(){
         g_fill(top);
         g_pocket([-hw,-hd],[hw,y1],-1,0);                  // long front well
-        translate([fx,fy,zf]) linear_extrude(99) k_comb(g_p,1,0.8+c);
-        translate([fx,y1+4,zf]) linear_extrude(99) offset(r=4) square([thumb_width-8,16],center=true);
+        translate([fx,fy,-1]) linear_extrude(99) k_comb(g_p,1,0.8+c);
+        translate([fx,y1+4,-1]) linear_extrude(99) offset(r=4) square([thumb_width-8,16],center=true);
         g_pocket([x1,y1+t],[hw,ym-t/2],max(0,rt-marble_depth),4);   // marbles
         g_pocket([x1,ym+t/2],[hw,hd],0,4);                           // small parts
+    }
+}
+// Small plates sorted by shape: 7-hex pocket at the back left, 2-hex rows on the right, 3-hex row in
+// front. Spare depth becomes an open well at the front.
+s_t=1.6;
+s_extra=g_id-(g_fy+s_t+s_w3); s_yb=-g_id/2+(s_extra>20?s_extra:0);
+s_xr=g_iw/2-s_w2-s_t;                                     // right end of the 3-hex row and finger well
+module g_sorted(top,c=0,rim=undef){
+    hw=g_iw/2; hd=g_id/2; fx=-hw+g_fx/2; fy=hd-g_fy/2;
+    z3=rim==undef?max(0.05,top-s_h3-1):0.05; z2=rim==undef?max(0.05,top-s_h2-1):0.05;
+    difference(){
+        g_fill(top);
+        translate([fx,fy,-1]) linear_extrude(99) k_comb(g_p,1,0.8+c);
+        // Finger well beside the 7-hex plates, with a wide opening so that no thin edges are left.
+        g_pocket([fx+g_fx/2+2-c,hd-g_fy-c],[s_xr+c,hd],-1,0);
+        translate([fx+g_fx/2,fy,-1]) linear_extrude(99) square([10,18+2*c],center=true);
+        translate([0,s_yb+s_w3/2,0]) s_row(3,-hw-1,s_xr+c,z3,c);
+        for(y=[[s_yb-c,s_yb+s_w3+c],[hd-g_fy-c,hd+1]]) translate([hw-s_w2/2,0,0]) rotate(90) s_row(2,y[0],y[1],z2,c);
+        if(s_extra>20) g_pocket([-hw,-hd],[hw,s_yb-s_t],0,4);
     }
 }
 // lid=true is the part that continues into the case lid.
@@ -319,6 +356,7 @@ module interior(top,lid=false,rim=undef){
     if(mode=="plates") g_plates(top,lid?0.4:0,rim);
     if(mode=="blocks" && !lid) g_blocks();
     if(mode=="parts") g_parts(top,lid?0.4:0,rim);
+    if(mode=="sorted") g_sorted(top,lid?0.4:0,rim);
     if(mode=="loose") { if(lid) lid_dividers(top); else loose_rows(g_iw,g_id,top); }
 }
 module g_check(){
@@ -332,7 +370,9 @@ module g_check(){
 module interior_echo(){
     if(mode=="tiles") echo("Tiles per lane, lanes, total",g_n,g_rows,g_n*g_rows);
     if(mode=="blocks") echo("Block cells, and blocks with a third left empty for fingers",len(g_grid),len(g_grid)-floor(len(g_grid)/3));
+    if(mode=="sorted") echo("Estimated 7-hex, 3-hex and 2-hex plates",s_flowers(g_depth),s_count(s_xr+g_iw/2),s_count(s_w3)+s_count(g_fy));
 }
+function s_flowers(depth)=floor((depth-plate_height)/small_plate_pitch)+1;
 // The open bin is lower than the tiles and blocks, so they can be gripped above its walls.
 bin_h=mode=="tiles"?tile_height*0.64:mode=="blocks"?block_height*0.64:g_depth;
 module organizer(grid=false){
@@ -394,7 +434,7 @@ module case_bottom() difference(){
 }
 // In the lid, pockets and dividers continue, starting 0.3 above the seam. Any height left over above
 // the contents is filled, so tiles, plates and blocks can't lift out of place when the case is carried.
-c_pad=mode!="loose" && mode!="parts" && (holders || include_insert);
+c_pad=mode!="loose" && mode!="parts" && mode!="sorted" && (holders || include_insert);
 module case_top() difference(){
     union(){ c_center() BoxTop(); if(holders || c_pad) c_box(0.3,c_th+1,0.5); }
     if(holders || c_pad) difference(){
@@ -436,7 +476,7 @@ module case_contents(){
         k_plate_demo(g_p,3,plate_height-3,["#e5484d","#34495e","#f0883e","#222222"][j%4]);
     if(mode=="blocks") for(i=[0:len(g_grid)-1]) if(i%3!=1) translate([each g_grid[i],0.1]) rotate(30)
         color(k_col(i)){ cylinder(d=tile_height/cos(30)-0.1,h=block_height-3,$fn=6); cylinder(d=9,h=block_height-0.2,$fn=6); }
-    if(mode=="parts") for(j=[0:1]) translate([-g_iw/2+g_fx/2+1.6,g_id/2-g_fy/2-1.6,max(0,(include_insert?parts_depth:c_bh-0.2)-21)+0.1+j*6])
+    if(mode=="parts") for(j=[0:1]) translate([-g_iw/2+g_fx/2+1.6,g_id/2-g_fy/2-1.6,0.1+j*6])
         k_plate_demo(g_p,1,5.5,["#8d6e63","#f3d9cf"][j]);
 }
 module case_model(){
@@ -599,14 +639,40 @@ module k_parts(){
     k_tray(kh_parts,"PARTS") difference(){
         k_fill(top);
         translate([-200,-400,-2]) cube([400,400,100]);                         // long front well
-        translate([0,3+k_pitch*1.443,top-min(21,top-k_floor)]) linear_extrude(99) k_comb(k_pitch,1,0.8);
-        translate([0,2,top-min(21,top-k_floor)]) linear_extrude(99)            // reach under the 7-hex plates
+        translate([0,3+k_pitch*1.443,-2]) linear_extrude(99) k_comb(k_pitch,1,0.8);
+        translate([0,2,-2]) linear_extrude(99)            // reach under the 7-hex plates
             offset(r=4) square([thumb_width-8,16],center=true);
         // Right: marbles, shallow and rounded. Left: small parts.
         for(s=[0,1]) mirror([s,0,0]) translate([0,0,s==0?max(k_floor,top-marble_depth):k_floor]) hull(){
             linear_extrude(e) k_side_pocket(5);
             translate([0,0,5]) linear_extrude(99) k_side_pocket(0);
         }
+    }
+}
+// Small plates sorted by shape. Middle band: 7-hex pocket and 3-hex row. Front: 2-hex row.
+// Back: small parts, open to the 7-hex pocket for a finger, and marbles.
+s_hb=max(g_fy,s_w3)/2;                                    // half depth of the middle band
+s_y0=max(0,s_hb+1.6+s_w2-k_in);                           // middle band, moved back to clear the front row
+function s_edge(y)=k_rect?k_wx/2:(2*k_in-abs(y))/sqrt(3); // half the inside width at y
+s_fx=-(k_rect?k_wx/2-g_fx/2:s_edge(s_y0+k_pitch*2/sqrt(3)+1)-k_pitch/2-tile_height/2-0.8);
+s_x3=[s_fx+g_fx/2+1.6,s_edge(s_y0+s_w3/2)-0.3];
+s_y2=-(k_in-s_w2/2);
+s_x2=k_rect?[-k_wx/2,-k_wx/2+112]:[-s_edge(k_in)+3.6,s_edge(k_in)-3.6];   // clear of the rounded corners
+module s_well(a,b,z) translate([0,0,z]) hull(){
+    linear_extrude(e) offset(r=3) offset(delta=-7) intersection(){ k_hex(k_in); translate(a) square(b-a); }
+    translate([0,0,4]) linear_extrude(99) offset(r=3) offset(delta=-3) intersection(){ k_hex(k_in); translate(a) square(b-a); }
+}
+module k_sorted(){
+    top=kh_parts-k_seat-0.4; yb=s_y0+s_hb+1.6;
+    k_tray(kh_parts,"SORTED") difference(){
+        k_fill(top);
+        translate([s_fx,s_y0,-2]) linear_extrude(99) k_comb(k_pitch,1,0.8);
+        translate([s_fx,s_y0+s_hb,-2]) linear_extrude(99) offset(r=4) square([thumb_width-8,16],center=true);
+        translate([0,s_y0,0]) s_row(3,s_x3[0],s_x3[1],max(k_floor,top-s_h3-1));
+        translate([0,s_y2,0]) s_row(2,s_x2[0],s_x2[1],max(k_floor,top-s_h2-1));
+        s_well([-200,yb],[8.4,k_in],k_floor);
+        s_well([10,yb],[200,k_in],max(k_floor,top-marble_depth));
+        if(k_rect) s_well([s_x2[1]+1.6,-k_in],[200,-k_in+s_w2],k_floor);
     }
 }
 // The build-table lid takes a baseplate in the honeycomb recess on top. The flat lid is the same
@@ -668,11 +734,21 @@ module k_demo(kind,i=0){
         color(k_col(c[0]+2*c[1]+9)){ cylinder(d=tile_height/cos(30)-0.1,h=block_height-3,$fn=6); cylinder(d=9,h=block_height-0.2,$fn=6); }
     if(kind=="parts"){
         top=kh_parts-k_seat-0.4;
-        for(j=[0:1]) translate([0,3+k_pitch*1.443,top-20.9+j*6]) k_plate_demo(k_pitch,1,5.5,["#8d6e63","#f3d9cf"][j]);
+        for(j=[0:1]) translate([0,3+k_pitch*1.443,k_floor+0.1+j*6]) k_plate_demo(k_pitch,1,5.5,["#8d6e63","#f3d9cf"][j]);
         if(!(k_rect && corner_wells)) color("#222") for(j=[0:14]) translate([k_pitch*1.5+12+(j%4)*6.3,11+floor(j/4)*6.3,top-marble_depth+3.2]) sphere(d=6);
         for(j=[0:4]) translate([-44+j*24,-29-(j%2)*18,k_floor+0.1]) rotate(j*60)
             color(k_col(j)) for(a=[0,1]) translate([a*k_pitch,0,0]) rotate(30){ cylinder(d=tile_height/cos(30),h=6,$fn=6); cylinder(d=9,h=8.5,$fn=6);}
     }
+}
+// Example small plates on edge in a row starting at x.
+module s_demo(n,x,count,z) for(j=[0:count-1]) color(k_col(j%4==0?j+n:n==3?4:3)) translate([x+0.3+j*small_plate_pitch,0,z+(n==3?0:s_gap)+0.02])
+    rotate([90,0,90]) linear_extrude(small_plate_pitch-0.4) s_outline(n,-0.05);
+module k_sorted_demo(){
+    top=kh_parts-k_seat-0.4;
+    for(j=[0:2]) translate([s_fx,s_y0,k_floor+0.1+j*6]) k_plate_demo(k_pitch,1,5.5,k_col(j*3+1));
+    translate([0,s_y0,0]) s_demo(3,s_x3[0],10,max(k_floor,top-s_h3-1));
+    translate([0,s_y2,0]) s_demo(2,s_x2[0],10,max(k_floor,top-s_h2-1));
+    color("#222") for(j=[0:14]) translate([20+(j%5)*6.3,s_y0+s_hb+9+floor(j/5)*6.3,top-marble_depth+3.2]) sphere(d=6);
 }
 // Usable length of lane r (0..5), limited by the sloping end walls at the tile's widest point.
 function k_len(r)=k_rect?k_wx:2*(k_in/cos(30)-(abs(r-2.5)*k_lane+tile_width/2)/sqrt(3))-0.6;
@@ -680,17 +756,17 @@ function k_n(r)=floor((k_len(r)-k_run(1)+0.001)/tile_stack_pitch)+1;    // whole
 function k_x0(r)=-k_run(k_n(r))/2;                                      // start of the lane
 function k_sum(v,i=0)=i<len(v)?v[i]+k_sum(v,i+1):0;
 k_tiles=k_sum([for(r=[0:5]) k_n(r)]);
-k_stack=concat(["base"],[for(i=[1:1:kit_lane_trays]) "lanes"],[for(i=[1:1:kit_block_trays]) "blocks"],kit_parts_tray?["parts"]:[]);
+k_stack=concat(["base"],[for(i=[1:1:kit_lane_trays]) "lanes"],[for(i=[1:1:kit_block_trays]) "blocks"],kit_parts_tray?["parts"]:[],kit_sorted_tray?["sorted"]:[]);
 function k_height(m)=m=="base"?kh_base:m=="lanes"?kh_lanes:m=="blocks"?kh_blocks:kh_parts;
 function k_z(i)=i==0?0:k_z(i-1)+k_height(k_stack[i-1])-k_seat;
 module k_module(m){
-    if(m=="base") k_base(); if(m=="lanes") k_lanes(); if(m=="blocks") k_blocks(); if(m=="parts") k_parts();
+    if(m=="base") k_base(); if(m=="lanes") k_lanes(); if(m=="blocks") k_blocks(); if(m=="parts") k_parts(); if(m=="sorted") k_sorted();
 }
 module k_view(){
     n=len(k_stack);
     for(i=[0:n-1]) translate([0,0,k_z(i)+i*kit_explode]){
         color(["#3f6b7a","#5b93a5"][i%2]) k_module(k_stack[i]);
-        if(kit_contents) k_demo(k_stack[i],i);
+        if(kit_contents) { k_demo(k_stack[i],i); if(k_stack[i]=="sorted") k_sorted_demo(); }
         k_screw(k_height(k_stack[i])-k_sz);
         if(i>0) { k_screw(k_pz); color("#e78351") k_latches(kit_explode>0?40:0); }
     }
@@ -711,11 +787,14 @@ module kit(){
     echo("Tiles per tracks tray, total lane mm",k_tiles,k_tiles*tile_stack_pitch);
     echo("Upright blocks per tray, finger cells",len([for(c=k_grid) if(!k_finger(c)) 1]),len([for(c=k_grid) if(k_finger(c)) 1]));
     echo("Modules, latches to print, M3 x 25 screws",k_stack,2*n,4*n);
+    if(kit_sorted_tray || model=="kit_sorted") echo("Sorted tray, estimated 7-hex, 3-hex and 2-hex plates",
+        s_flowers(parts_depth-0.4),s_count(s_x3[1]-s_x3[0]),s_count(s_x2[1]-s_x2[0]));
     if(model=="kit_view") k_view();
     if(model=="kit_base") k_base();
     if(model=="kit_lanes") k_lanes();
     if(model=="kit_blocks") k_blocks();
     if(model=="kit_parts") k_parts();
+    if(model=="kit_sorted") k_sorted();
     if(model=="kit_lid") k_lid();
     if(model=="kit_latch") k_latch();
     if(model=="kit_test") k_test();

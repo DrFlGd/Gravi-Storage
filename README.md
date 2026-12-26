@@ -52,6 +52,15 @@ Both shapes fit a 180 mm bed. Use one shape for the whole stack.
 
 Print one each of `kit_base`, `kit_blocks`, `kit_parts` and `kit_lid`, plus `kit_lanes` and `kit_latch` in the numbers above. `kit_lid_top` gives the lid either a recess that holds a baseplate for building, or a plain flat top.
 
+**Small plates:** there are two trays of the same size, so use either or both.
+
+- `kit_parts` has a pocket for the 7-hex plates, a marble well, a small-parts well and a large open well.
+- `kit_sorted` keeps the 7-hex pocket and both small wells, and adds rows for the bent 3-hex plates and the 2-hex plates, which stand on edge. It holds about five 7-hex, 13 bent 3-hex and 12 2-hex plates (hexagonal), or 5, 16 and 18 (rectangular). Those counts assume each plate adds 6 mm to a stack (`small_plate_pitch`).
+
+`kit_parts_tray` and `kit_sorted_tray` choose which ones appear in the preview and the latch count.
+
+![Small plates trays](images/micro_small_plates.png)
+
 ![Closed hexagonal and rectangular kits with the flat lid](images/micro_flat_lid.png)
 
 ![Latch and joint detail](images/micro_latches.png)
@@ -72,11 +81,12 @@ Set `model` to `gridfinity`, then choose a `layout`. The bins use the same inter
 | `plates` | 4 × 4 × 6 | Four baseplates, with four corner wells |
 | `blocks` | 3 × 3 × 5 | 30 tall blocks, or 20 with cells left empty for fingers |
 | `parts` | 3 × 3 × 6 | Small 7-hex plates, marbles, small parts and an open well |
+| `sorted` | 3 × 3 × 6 | About five 7-hex, 12 bent 3-hex and 18 2-hex plates in their own places |
 | `loose` | 2 × 2 × 5 | Two plain compartments |
 
 `grid_x` and `grid_y` are 0 by default, which picks a size automatically. Set them for a bigger bin and it fills with as many lanes or cells as fit. A tile bin holds 55 at 3 × 3, 80 at 4 × 3 and 96 at 4 × 4. A blocks bin can also be as small as 2 × 2, with 9 cells.
 
-For the 63-piece and 128-piece sets together, print one `plates`, two 4 × 3 `tiles`, one `blocks` and one `parts`. That estimate uses part counts read from the box photos.
+For the 63-piece and 128-piece sets together, print one `plates`, two 4 × 3 `tiles`, one `blocks` and one `parts` or `sorted`. That estimate uses part counts read from the box photos.
 
 ![Gridfinity bins with example contents](images/micro_gridfinity.png)
 
@@ -90,19 +100,20 @@ A hinged carry case for one type of piece. Choose a `layout`, then print `case_b
 | `plates` | Four baseplates, with four corner wells | `plates` | 152 × 179 × 36 mm | Yes | 8 |
 | `blocks` | 30 tall blocks, or 20 with cells left empty for fingers | `block_columns`, `block_rows` | 152 × 126 × 32 mm | Yes | 8 |
 | `parts` | Small 7-hex plates, marbles, small parts and an open well | `parts_depth` | 115 × 129 × 42 mm | No | 6 |
+| `sorted` | About five 7-hex, 12 bent 3-hex and 18 2-hex plates | `parts_depth` | 130 × 146 × 42 mm | No | 6 |
 | `loose` | Two plain compartments | `pocket_*`, `pockets` | 75 × 92 × 32 mm | No | 6 |
 
 - **Handle:** it needs a case at least 133 mm wide inside, and is left out of narrower ones. A tiles case gets one from `tiles_per_lane = 14`. The opening is about 38 mm wide, enough for two or three fingers. Its strength hasn't been tested, so support a loaded case from underneath.
 - **Lid:** it closes just above tiles, plates and blocks so they stay in place when the case is carried.
 - **Options:** `include_insert` makes the holder a separate lift-out piece, turning off `built_in_holders` gives an empty shell, and `use_gasket` adds a groove for a TPU `case_seal`.
 
-![Rugged case in each layout](images/micro_case.png)
+![Rugged case layouts](images/micro_case.png)
 
 ### Open bins
 
 Set `model` to `bin` for a plain tray without Gridfinity feet. It takes the same layouts and size settings as the rugged case. Tiles and blocks stand above the walls so they are easy to grip.
 
-![Open bins in each layout](images/micro_open_bins.png)
+![Open bin layouts](images/micro_open_bins.png)
 
 ## Full-size
 

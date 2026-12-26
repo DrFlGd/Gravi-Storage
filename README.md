@@ -19,7 +19,7 @@ Each file is self-contained and is adjusted through OpenSCAD's Customizer. The t
 |---|---|
 | MICRO baseplate fit | Test printed, fits well |
 | MICRO track lanes and latch | The first test print was loose. Both have been tightened but not reprinted yet |
-| Everything else in the MICRO file | Checked in CAD only |
+| Everything else in the MICRO file, including the Gridfinity bins | Checked in CAD only |
 | Everything in the full-size file | Checked in CAD only. Several part sizes are estimates |
 
 Print the small test pieces listed below before committing to a full kit.
@@ -61,11 +61,29 @@ Print one each of `kit_base`, `kit_blocks`, `kit_parts` and `kit_lid`, plus `kit
 - `kit_test`: print two, plus one `kit_latch`, and add two screws. This checks the lanes, the stacking joint and the latch.
 - `kit_plate_test`: checks the baseplate outline.
 
-### Rugged case, Gridfinity and open bins
+### Gridfinity bins
 
-The same file also makes a hinged rugged case (`case_*`), Gridfinity bins (`gridfinity`) and open bins (`bin`). Set `layout` to tiles, baseplates or loose pieces. The case has its holders built in, unless you turn on `include_insert` for a removable one.
+Set `model` to `gridfinity`, then choose a `layout`. The bins use the same interiors and fit settings as the kit trays.
 
-![Rugged case and Gridfinity bins](images/micro_case_and_gridfinity.png)
+| `layout` | Smallest bin (`grid_x` × `grid_y` × height units) | Holds |
+|---|---|---|
+| `tiles` | 2 × 2 × 4 | 21 track tiles |
+| `plates` | 4 × 4 × 6 | Four baseplates, with four corner wells |
+| `blocks` | 3 × 3 × 5 | 30 tall blocks, or 20 with cells left empty for fingers |
+| `parts` | 3 × 3 × 6 | Small 7-hex plates, marbles, small parts and an open well |
+| `loose` | 2 × 2 × 5 | Two plain compartments |
+
+`grid_x` and `grid_y` are 0 by default, which picks a size automatically. Set them for a bigger bin and it fills with as many lanes or cells as fit. A tile bin holds 55 at 3 × 3, 80 at 4 × 3 and 96 at 4 × 4. A blocks bin can also be as small as 2 × 2, with 9 cells.
+
+For the 63-piece and 128-piece sets together, print one `plates`, two 4 × 3 `tiles`, one `blocks` and one `parts`. That estimate uses part counts read from the box photos.
+
+![Gridfinity bins with example contents](images/micro_gridfinity.png)
+
+### Rugged case and open bins
+
+The same file also makes a hinged rugged case (`case_*`) and open bins (`bin`). Set `layout` to tiles, baseplates or loose pieces. The case has its holders built in, unless you turn on `include_insert` for a removable one.
+
+![Rugged case](images/micro_case.png)
 
 ## Full-size
 
@@ -104,9 +122,9 @@ Each tray type can also be a hinged case with a carry handle. Set `case_for` to 
 | If this is wrong | Change | Direction |
 |---|---|---|
 | Kit latch too loose | `latch_fit` (both files) | Lower is firmer |
-| MICRO tiles rattle in the lanes | `kit_gap`, and `lane_slack` for end play | Lower is tighter |
+| MICRO tiles rattle in the kit or Gridfinity lanes | `kit_gap`, and `lane_slack` for end play | Lower is tighter |
 | Full-size parts too loose or tight | `gap`, and `row_slack` for end play | Lower is tighter |
-| Parts in the MICRO case or bins too loose or tight | `part_gap` | Lower is tighter |
+| Parts in the MICRO case or open bins too loose or tight | `part_gap` | Lower is tighter |
 
 Before printing full-size trays, measure your own pieces and update the settings marked "Estimate" in the file: `stone_across`, `tile_pitch`, `rail_width`, `rail_height`, `plate_thickness`, `level_thickness` and `socket_across`. Also check `action_height` against your tallest action tile.
 

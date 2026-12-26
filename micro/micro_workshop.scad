@@ -1,7 +1,8 @@
 // GraviTrax MICRO workshop | OpenSCAD 2021.01+ | millimetres
 // Case geometry from the user-supplied RuggedBoxV1.scad, embedded below.
 // One-kit stack: kit_* outputs. Hexagonal modules that stack, latch together and hold whole sets.
-// Gridfinity: set model to gridfinity, then choose the layout.
+// Gridfinity: set model to gridfinity, then choose the layout. Its fit comes from the same
+// settings as the kit: kit_gap, kit_head, lane_slack, block_gap, block_height and parts_depth.
 // Rugged case: holders are built into the body unless include_insert is on.
 // Keep include_insert, built_in_holders and layout identical for all case exports.
 // F5: preview the assembly. F6, File > Export > STL: export individual parts.
@@ -12,9 +13,16 @@
 
 /* [Output] */
 model="kit_view"; // [kit_view:One-kit stack - assembly preview,kit_base:One-kit stack - baseplate module,kit_lanes:One-kit stack - tracks tray,kit_blocks:One-kit stack - blocks tray,kit_parts:One-kit stack - parts and marbles tray,kit_lid:One-kit stack - lid and build table,kit_latch:One-kit stack - latch,kit_test:One-kit stack - joint and lane test slice,kit_plate_test:One-kit stack - baseplate outline test,case_view:Rugged case - assembly preview,case_body:Rugged case - body,case_lid:Rugged case - lid,case_latch:Rugged case - latch,case_seal:Rugged case - TPU seal,case_insert:Rugged case - removable insert,gridfinity:Gridfinity bin,bin:Open bin,tile_gauge:Fit gauge - tile,plate_gauge:Fit gauge - plate]
-layout="tiles"; // [tiles:One-unit tiles,plates:Honeycomb baseplates,loose:Loose pieces]
+// Contents of the Gridfinity bin, open bin or rugged case. Blocks and parts are for Gridfinity only.
+layout="tiles"; // [tiles:One-unit tiles,plates:Honeycomb baseplates,blocks:Tall blocks standing up - Gridfinity,parts:Small plates marbles and parts - Gridfinity,loose:Loose pieces]
 
-/* [One-kit stack] */
+/* [Gridfinity bin] */
+// Footprint in 42 mm units. Zero picks the smallest that fits the layout. Larger bins are filled
+// with as many lanes, tiles or block cells as fit. The console lists the result.
+grid_x=0; // [0:8]
+grid_y=0; // [0:8]
+
+/* [One-kit stack - fit settings also used by Gridfinity] */
 // Footprint of the whole kit. Every module and the lid must use the same shape.
 kit_shape="hex"; // [hex:Hexagonal,rect:Rectangular - more capacity]
 // Build table holds a baseplate on top of the lid. Flat is a plain, smooth top.
@@ -40,7 +48,7 @@ kit_head=0.2; // [0:0.1:1]
 block_gap=0.4; // [0.1:0.1:0.8]
 // Tallest upright block, including the stud on top.
 block_height=23;
-// Inside depth of the parts tray, and of its marble pocket.
+// Inside depth of the parts tray, and of its marble pocket. Gridfinity rounds it to 7 mm units.
 parts_depth=36; // [20:1:60]
 marble_depth=14; // [8:1:30]
 
@@ -97,7 +105,7 @@ pocket_depth = 24;
 pockets = 2; // [1:10]
 
 /* [Print fit] */
-// Clearance on EACH side of a part.
+// Clearance on EACH side of a part in the open bin and rugged case.
 part_gap = 0.7; // [0.2:0.1:2]
 wall = 1.8; // [1.2:0.2:4]
 floor_mm = 2; // [1.2:0.2:4]
@@ -121,8 +129,6 @@ ph=plate_height+(plates-1)*plate_stack_pitch;
 sx=mode=="tiles"?tx:mode=="plates"?px:pocket_length;
 sy=mode=="tiles"?ty:mode=="plates"?py:pockets*pocket_width+(pockets-1)*wall;
 depth=mode=="tiles"?tile_height+part_gap:mode=="plates"?plate_lift+(model=="plate_gauge"?2:ph+part_gap):pocket_depth;
-gx=ceil((sx+5.9)/42); gy=ceil((sy+5.9)/42);
-gw=gx*42-0.5; gl=gy*42-0.5; gz=7*ceil((7+depth)/7);
 assert(min(tile_across,tile_width,tile_height,tile_thickness,tile_stack_pitch,plate_x,plate_y,plate_height,plate_stack_pitch,pocket_length,pocket_width,pocket_depth,thumb_width,plate_lift,finger_well,wall,floor_mm,part_gap)>0);
 for(n=[lanes,tiles_per_lane,plates,pockets]) assert(n>=1 && floor(n)==n);
 
@@ -196,14 +202,14 @@ module plate_outline(g) intersection(){
 }
 // Four corner wells in a w x d rectangle around a plate, with 2.4 mm of wall beside the plate
 // pocket. band keeps the two ends clear for finger wells. Bottom edges are sloped for scooping.
-module corner_well2d(w,d,sx,sy,oy,band,inset=0) offset(r=3) offset(delta=-3-inset) difference(){
-    translate([sx>0?37:-w/2,sy>0?band:-d/2]) square([w/2-37,d/2-band]);
+module corner_well2d(w,d,sx,sy,oy,band,inset=0,xi=37) offset(r=3) offset(delta=-3-inset) difference(){
+    translate([sx>0?xi:-w/2,sy>0?band:-d/2]) square([w/2-xi,d/2-band]);
     translate([0,oy]) plate_outline(part_gap+2.4);
 }
-module corner_well_cut(w,d,top,oy=0,band=1.2) if(corner_wells) for(x=[-1,1],y=[-1,1]) hull(){
+module corner_well_cut(w,d,top,oy=0,band=1.2,xi=37) if(corner_wells) for(x=[-1,1],y=[-1,1]) hull(){
     bottom=max(0,top-corner_depth);
-    translate([0,0,bottom]) linear_extrude(e) corner_well2d(w,d,x,y,oy,band,4);
-    translate([0,0,bottom+4]) linear_extrude(top-bottom+9) corner_well2d(w,d,x,y,oy,band);
+    translate([0,0,bottom]) linear_extrude(e) corner_well2d(w,d,x,y,oy,band,4,xi);
+    translate([0,0,bottom+4]) linear_extrude(top-bottom+9) corner_well2d(w,d,x,y,oy,band,0,xi);
 }
 module plate_surround(w,d,h,oy=0,gap=0,wells=true){
     difference(){
@@ -231,17 +237,105 @@ module loose_rows(w,d,h){
     for(i=[1:pockets]) translate([0,-d/2+i*pitch-wall,0])
         profile(w,[[-r,-e],[e,-e],[e,r],[0,r],for(a=[0:-10:-90]) [-r+r*cos(a),r+r*sin(a)]]);
 }
+// ---- Gridfinity bins: the one-kit tray interiors on a Gridfinity floor ----
+g_wall=2.7;                                               // shell thickness, up to the lip
+g_p=plate_x/7;                                            // hex pitch of the plates
+g_lane=tile_width+2*kit_gap;
+g_cell=tile_height+2*block_gap;                           // block cell, across flats
+g_fx=3*g_p+1.6; g_fy=g_p*(sqrt(3)+2/sqrt(3))+1.6;         // pocket for the 7-hex plates
+g_need=mode=="tiles"?[k_run(tiles_per_lane),lanes*g_lane]:
+       mode=="plates"?[plate_x+1.6,plate_y+1.6+24]:       // 12 mm of finger room front and back
+       mode=="blocks"?[g_cell,2*g_cell/sqrt(3)]:
+       mode=="parts"?[g_fx+3.2+40,g_fy+3.2+40]:[sx,sy];
+g_auto=mode=="blocks"?[3,3]:[for(v=g_need) ceil((v+2*g_wall+0.5)/42)];
+gx=grid_x>0?grid_x:g_auto[0]; gy=grid_y>0?grid_y:g_auto[1];
+gw=gx*42-0.5; gl=gy*42-0.5;
+g_iw=gw-2*g_wall; g_id=gl-2*g_wall;                       // inside
+g_depth=mode=="tiles"?tile_height+kit_head:mode=="plates"?plate_lift+ph+part_gap:
+        mode=="blocks"?block_height+0.6:mode=="parts"?parts_depth:pocket_depth;
+gz=7*max(2,mode=="parts"?round((7+g_depth)/7):ceil((7+g_depth)/7));
+g_n=floor((g_iw-k_run(1)+0.001)/tile_stack_pitch)+1;      // tiles per lane
+g_rows=floor((g_id+0.001)/g_lane);
+g_cp=g_cell+1.2;
+g_brows=floor((g_id-2*g_cell/sqrt(3)+0.001)/(g_cp*sqrt(3)/2))+1;
+function g_bcols(j)=floor((g_iw-g_cell-(j%2)*g_cp/2+0.001)/g_cp)+1;
+// Block cells in staggered rows, centred as a group.
+g_bw=max([for(j=[0:max(0,g_brows-1)]) g_cell+(j%2)*g_cp/2+(g_bcols(j)-1)*g_cp]);
+g_bd=2*g_cell/sqrt(3)+(g_brows-1)*g_cp*sqrt(3)/2;
+g_grid=[for(j=[0:1:g_brows-1],i=[0:1:g_bcols(j)-1])
+    [-g_bw/2+g_cell/2+(j%2)*g_cp/2+i*g_cp,-g_bd/2+g_cell/sqrt(3)+j*g_cp*sqrt(3)/2]];
+module g_fill(z) block(0,0,-e,g_iw+2*e,g_id+2*e,z+e);
+module g_tiles(top){
+    pitch=g_id/g_rows; q=tile_width/4; m=pitch/2-kit_gap;
+    rh=tile_height*0.38; s=m-q-q*rh/(tile_height/2);
+    difference(){
+        union(){
+            // Low ridges with sloping sides carry the lower faces of the tiles, as in the kit.
+            // They widen with the lane pitch, so tiles can't slide sideways.
+            intersection(){
+                g_fill(top);
+                for(i=[0:g_rows]) translate([0,-g_id/2+i*pitch,0])
+                    profile(g_iw+2*e,[[-(m-q),-1],[m-q,-1],[m-q,0],[s,rh],[-s,rh],[-(m-q),0]]);
+            }
+            // End stops take up the length where another tile would not fit. Wide ones end below
+            // the tile tops, so a fingertip can tip the end tile up.
+            spare=(g_iw-k_run(g_n))/2;
+            if(spare>0.05) for(x=[-1,1]) block(x*(g_iw/2-spare/2+e),0,-e,spare+2*e,g_id+2*e,(spare>1.2?tile_height*0.6:top)+e);
+        }
+        slot(min(thumb_width,g_iw*0.6),0.7,99,2*g_id);
+    }
+}
+module g_plates(top){
+    y0=plate_y/2-10; xi=thumb_width/2+2.4;
+    difference(){
+        g_fill(top);
+        translate([0,0,-2]) linear_extrude(99) k_comb(g_p,3,0.8);
+        // Finger wells in front of and behind the plates, inside the bin walls.
+        for(s=[0,1]) mirror([0,s,0]) translate([-thumb_width/2,y0,-2]) linear_extrude(99)
+            offset(r=4) offset(delta=-4) square([thumb_width,g_id]);
+        corner_well_cut(g_iw,g_id,top,0,1.2,xi);
+    }
+    for(s=[-1,1]) block(s*g_p*1.75,0,-e,5,6.2*g_p,plate_lift+e);
+}
+module g_blocks() difference(){
+    g_fill(7);
+    for(c=g_grid) translate([each c,-1]) rotate(30) cylinder(d=g_cell/cos(30),h=20,$fn=6);
+}
+// Pocket between two corners, with sloped lower edges for scooping.
+module g_pocket(a,b,z,inset) hull(){
+    translate([0,0,z]) linear_extrude(e) offset(r=3) offset(delta=-3-inset) translate(a) square(b-a);
+    translate([0,0,z+max(inset,e)]) linear_extrude(99) offset(r=3) offset(delta=-3) translate(a) square(b-a);
+}
+module g_parts(top){
+    t=1.6; hw=g_iw/2; hd=g_id/2;
+    fx=-hw+g_fx/2+t; fy=hd-g_fy/2-t; y1=fy-g_fy/2-t;      // 7-hex plates at the back left
+    x1=fx+g_fx/2+t; ym=(y1+t+hd)/2; zf=max(0,top-21);
+    difference(){
+        g_fill(top);
+        g_pocket([-hw,-hd],[hw,y1],-1,0);                  // long front well
+        translate([fx,fy,zf]) linear_extrude(99) k_comb(g_p,1,0.8);
+        translate([fx,y1+4,zf]) linear_extrude(99) offset(r=4) square([thumb_width-8,16],center=true);
+        g_pocket([x1,y1+t],[hw,ym-t/2],max(0,top-marble_depth),4);   // marbles
+        g_pocket([x1,ym+t/2],[hw,hd],0,4);                           // small parts
+    }
+}
+module g_check(){
+    assert(grid_x>=0 && grid_y>=0 && floor(gx)==gx && floor(gy)==gy);
+    assert(mode=="tiles"?g_n>=1&&g_rows>=1:mode=="loose"||(g_iw>=g_need[0]&&g_id>=g_need[1]),
+        str("Bin too small for this layout. Use at least grid_x, grid_y = ",[for(v=g_need) ceil((v+2*g_wall+0.5)/42)]));
+    echo("Grid XY, height units",gx,gy,gz/7);
+    echo("Bin outside mm, without the stacking lip",gw,gl,gz);
+    if(mode=="tiles") echo("Tiles per lane, lanes, total",g_n,g_rows,g_n*g_rows);
+    if(mode=="blocks") echo("Block cells, and blocks with a third left empty for fingers",len(g_grid),len(g_grid)-floor(len(g_grid)/3));
+}
 module organizer(grid=false){
-    t=grid?2.7:wall; z=grid?7:floor_mm;
+    if(grid) g_check();
+    t=grid?g_wall:wall; z=grid?7:floor_mm;
     w=grid?gw:sx+2*t; d=grid?gl:sy+2*t;
     h=grid?gz-7:mode=="tiles"?tile_height*0.64:depth;
     iw=w-2*t; id=d-2*t;
     // Keep features just below the lip so a stacked bin seats on the lip.
     top=grid?h-0.5:h;
-    n=grid?floor((id+wall+0.001)/(lane+wall)):nr;
-    if(grid) echo("Grid XY, height units",gx,gy,gz/7);
-    if(grid && mode=="tiles") echo("Tiles per row and rows",
-        floor((iw-tile_thickness-2*part_gap)/tile_stack_pitch)+1,n);
     union(){
         if(grid) for(i=[0:gx-1],j=[0:gy-1])
             translate([(i-(gx-1)/2)*42,(j-(gy-1)/2)*42,0]) foot();
@@ -255,12 +349,15 @@ module organizer(grid=false){
                         lip_void();
                     }
                 }
-                if(mode!="loose") slot(min(thumb_width,iw*0.68),0.35,h+6,d+2,mode=="plates"?4:0);
+                if(grid && mode=="tiles") slot(min(thumb_width,iw*0.6),0.7,h+6,d+2);
+                if(!grid && mode!="loose") slot(min(thumb_width,iw*0.68),0.35,h+6,d+2,mode=="plates"?4:0);
                 if(mode=="tiles" && !grid) rotate(90)
                     slot(min(tile_width*0.62,id*0.55),2,h+2,w+2);
             }
-            if(mode=="tiles") tile_rows(iw,id,n,top);
-            if(mode=="plates") plate_deck(iw,id,top);
+            if(mode=="tiles") { if(grid) g_tiles(top); else tile_rows(iw,id,nr,top); }
+            if(mode=="plates") { if(grid) g_plates(top); else plate_deck(iw,id,top); }
+            if(mode=="blocks") g_blocks();
+            if(mode=="parts") g_parts(top);
             if(mode=="loose") loose_rows(iw,id,top);
         }
     }
@@ -620,6 +717,8 @@ module kit(){
     if(model=="kit_test") k_test();
     if(model=="kit_plate_test") k_plate_test();
 }
+assert(model[0]=="k" || model=="gridfinity" || (mode!="blocks" && mode!="parts"),
+    "The blocks and parts layouts are for Gridfinity bins only. Choose tiles, plates or loose.");
 if(model[0]=="k") kit();
 else if(model=="gridfinity") organizer(true);
 else if(model=="bin" || model=="tile_gauge" || model=="plate_gauge") organizer(false);

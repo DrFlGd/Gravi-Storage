@@ -42,7 +42,7 @@ Trays that stack in any order and latch together to hold whole sets. The default
 | | Hexagonal | Rectangular |
 |---|---|---|
 | `kit_shape` | `hex` (default) | `rect` |
-| Track tiles per tray | 62 | 90 |
+| Track tiles per tray | 62 | 96 |
 | Blocks per tray | 24 | 31 |
 | Tracks trays for both sets | 3 | 2 (set `kit_lane_trays` to 2) |
 | Closed size | 171 × 164 × 174 mm | 169 × 164 × 152 mm |

@@ -197,7 +197,7 @@ module plate_outline(g) intersection(){
 // Four corner wells in a w x d rectangle around a plate, with 2.4 mm of wall beside the plate
 // pocket. band keeps the two ends clear for finger wells. Bottom edges are sloped for scooping.
 module corner_well2d(w,d,sx,sy,oy,band,inset=0) offset(r=3) offset(delta=-3-inset) difference(){
-    translate([sx>0?band:-w/2,sy>0?band:-d/2]) translate([sx>0?37:0,0]) square([w/2-37,d/2-band]);
+    translate([sx>0?37:-w/2,sy>0?band:-d/2]) square([w/2-37,d/2-band]);
     translate([0,oy]) plate_outline(part_gap+2.4);
 }
 module corner_well_cut(w,d,top,oy=0,band=1.2) if(corner_wells) for(x=[-1,1],y=[-1,1]) hull(){
@@ -391,11 +391,12 @@ k_grid_ap=3*k_cp*sqrt(3)/2+k_cell/sqrt(3)+0.4;
 k_in=max(3*(tile_width+2*max(kit_gap,0.4)),k_plate_ap+4,k_grid_ap);   // outside size stays put when lanes are tuned
 k_out=k_in+k_wall;
 // Rectangular kit: same depth and latches. Its width takes the plate with finger room at both
-// ends, then grows to a whole number of tiles plus a finger ledge at one end of each lane.
-k_rect=kit_shape=="rect"; k_ledge=11.5;
+// ends, then grows to a whole number of tiles, so the lanes run from wall to wall.
+k_rect=kit_shape=="rect";
 function k_run(n)=tile_thickness+(n-1)*tile_stack_pitch+lane_slack;
-k_rn=ceil((plate_x+21.6-k_ledge-k_run(1))/tile_stack_pitch)+1;
-k_wx=max(plate_x+21.6,k_run(k_rn)-lane_slack+max(lane_slack,1.5)+k_ledge);       // inside width
+k_rspare=max(lane_slack,3);
+k_rn=ceil((plate_x+21.6-k_rspare-tile_thickness)/tile_stack_pitch)+1;
+k_wx=max(plate_x+21.6,k_run(k_rn)-lane_slack+k_rspare);       // inside width
 k_ox=k_rect?k_wx/2+k_wall:(k_out-6)/cos(30)+6;    // half the outside width
 k_lane=2*k_in/6;
 // Latch station, one on each of two opposite sides, with two M3 x 25 screws as on the RuggedBox.
@@ -471,9 +472,12 @@ module k_lanes(){
     k_tray(kh_lanes,"TRACKS") union(){
         for(i=[-3:3]) translate([0,i*k_lane,k_floor])
             k_rail(3*k_out,[[-(m-q),-1],[m-q,-1],[m-q,0],[m-q-q*rh/(tile_height/2),rh],[-(m-q-q*rh/(tile_height/2)),rh],[-(m-q),0]]);
-        // Solid stops where the next tile would not fit. They end below the tile tops, so a
-        // fingertip can reach over one and tip the end tile up.
-        for(l=[0:5],x=k_rect?[1]:[-1,1]) translate([k_x0(l)+(x>0?k_run(k_n(l)):-100),(l-3)*k_lane-e,k_floor-1])
+        // Hexagon: solid stops where the next tile would not fit. They end below the tile tops, so
+        // a fingertip can reach over one and tip the end tile up.
+        // Rectangle: no stops. The end walls are just thickened, about 1 mm, to take up the play.
+        if(k_rect) for(x=[0,1]) mirror([x,0,0]) translate([k_run(k_n(0))/2,-k_out,k_floor-1])
+            cube([100,2*k_out,kh_lanes-k_seat-0.3-k_floor+1]);
+        else for(l=[0:5],x=[-1,1]) translate([k_x0(l)+(x>0?k_run(k_n(l)):-100),(l-3)*k_lane-e,k_floor-1])
             cube([100,k_lane+2*e,sh+1]);
     }
 }
@@ -509,7 +513,11 @@ module k_parts(){
 module k_lid() if(kit_lid_top=="flat") k_outer(kh_lid); else difference(){
     k_outer(kh_lid);
     translate([0,0,5]) linear_extrude(99) k_comb(k_pitch,3,0.8);
-    for(s=[-1,1]) translate([s*(3.5*k_pitch+7),0,5]) linear_extrude(99) offset(r=4) square([10,thumb_width-8],center=true);
+    // Finger pockets at both ends of the plate, with a 3 mm wall left around the edge.
+    translate([0,0,5]) linear_extrude(99) intersection(){
+        k_hex(k_in);
+        for(s=[-1,1]) translate([s*(3.5*k_pitch+10),0]) offset(r=4) square([24,thumb_width-8],center=true);
+    }
     // Rectangular lid: corner dishes to hold loose pieces while building.
     if(k_rect) translate([0,0,kh_lid-corner_depth]) corner_well_dish();
 }
@@ -566,9 +574,9 @@ module k_demo(kind,i=0){
     }
 }
 // Usable length of lane r (0..5), limited by the sloping end walls at the tile's widest point.
-function k_len(r)=k_rect?k_wx-k_ledge:2*(k_in/cos(30)-(abs(r-2.5)*k_lane+tile_width/2)/sqrt(3))-0.6;
+function k_len(r)=k_rect?k_wx:2*(k_in/cos(30)-(abs(r-2.5)*k_lane+tile_width/2)/sqrt(3))-0.6;
 function k_n(r)=floor((k_len(r)-k_run(1)+0.001)/tile_stack_pitch)+1;    // whole tiles between stops
-function k_x0(r)=k_rect?-k_wx/2:-k_run(k_n(r))/2;                       // start of the lane
+function k_x0(r)=-k_run(k_n(r))/2;                                      // start of the lane
 function k_sum(v,i=0)=i<len(v)?v[i]+k_sum(v,i+1):0;
 k_tiles=k_sum([for(r=[0:5]) k_n(r)]);
 k_stack=concat(["base"],[for(i=[1:1:kit_lane_trays]) "lanes"],[for(i=[1:1:kit_block_trays]) "blocks"],kit_parts_tray?["parts"]:[]);
